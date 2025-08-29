@@ -47,22 +47,39 @@ Wiklo._searchEngineReferrers = [
     'https://search.naver.com/',
     'https://search.brave.com/'
 ]
+Wiklo._supportedCustomTypes = {}
+Wiklo._supportedCustomTypes['application/json'] = Wiklo._supportedCustomTypes['text/json'] = (value) => {
+    try {
+        value = JSON.parse(value)
+    } catch (e) {
+        return value
+    }
+    value = JSON.stringify(value, null, 4).replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;')
+    if (value.match(/^"([^\n]*?[^\\])"$/gs)) return '<span class="string">' + value + '</span>'
+    if (value.match(/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/gs)) return '<span class="number">' + value + '</span>'
+    if (value.match(/^(true|false)$/gs)) return '<span class="boolean">' + value + '</span>'
+    if (value == 'null') return '<span class="null">null</span>'
+    value = value.replace(/^(\s+)"(.*?[^\\])":/gm, (v) => `<span class="key">${v.slice(0, -1)}</span>:`)
+    value = value.replace(/(>:\s)"((?:[^"\\]|\\.)*)"/gm, (v) => v.slice(0, 3) + '<span class="string">' + v.slice(3) + '</span>')
+    value = value.replace(/(>:\s)(true|false)/gm, (v) => v.slice(0, 3) + '<span class="boolean">' + v.slice(3) + '</span>')
+    value = value.replace(/(>:\s)(null)/gm, (v) => v.slice(0, 3) + '<span class="null">' + v.slice(3) + '</span>')
+    value = value.replace(/(>:\s)(-?\d+(\.\d+)?([eE][-+]?\d+)?)/gm, (v) => v.slice(0, 3) + '<span class="number">' + v.slice(3) + '</span>')
+    value = value.replace(/^\s+"(.*?[^\\])"/gm, (v) => `<span class="string">${v}</span>`)
+    value = value.replace(/^\s+(-?\d+(\.\d+)?([eE][-+]?\d+)?)/gm, (v) => `<span class="number">${v}</span>`)
+    value = value.replace(/^\s+(true|false)/gm, (v) => '<span class="boolean">' + v + '</span>')
+    value = value.replace(/^\s+(null)/gm, (v) => '<span class="null">' + v + '</span>')
+    return '<code lang="json">' + value + '</code>'
+}
 Wiklo._supportedObjectTypes = [
-    'application/pdf',
-    // 'application/xml',
-    // 'text/xml',
-    // 'application/json',
-    // 'text/json'
+    'application/pdf'
 ]
 Wiklo._supportedCodeTypes = [
     'text/html',
     'text/javascript',
     'text/css',
-    'text/json',
     'text/xml',
     'text/x-python',
     'application/x-javascript',
-    'application/json',
     'application/xml'
 ]
 Wiklo._super = {
@@ -177,7 +194,7 @@ Wiklo.moduleHandlers = {
     },
     'nestaudio': (args, kwargs) => {
         if (!args.length) return '<audio></audio>'
-        return '<audio controls>' + args.map((v)=>{
+        return '<div class="mediamodule"><button class="play-pause"></button><button class="loop"></button><input class="seeker" type="range" value="0" min="0" max="0"><div class="current">00:00/00:00</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"><button class="info"></button><audio preload="metadata" onloadedmetadata="Wiklo.media(this)">' + args.map((v)=>{
             let source = ''
             if (v.match(/^[0-9a-f]{32}$/)) source = './data/' + v
             if (v.startsWith('http://') || v.startsWith('https://')) source = v
@@ -186,11 +203,11 @@ Wiklo.moduleHandlers = {
                 if (uuid) source = './data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
-        }).join('') + '</audio>'
+        }).join('') + '</audio></div>'
     },
     'nestvideo': (args, kwargs) => {
         if (!args.length) return '<video></video>'
-        return '<video controls>' + args.map((v)=>{
+        return '<div class="mediamodule"><div class="videomask shown"><input class="seeker" type="range" value="0" min="0" max="0"><div class="controls"><div><button class="play-pause"></button><button class="loop"></button><div class="current">00:00/00:00</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"></div><div><button class="info"></button><button class="fullscreen"></button></div></div></div><video preload="auto" onloadedmetadata="Wiklo.media(this)"' + (kwargs.width ? ` width="${kwargs.width}"` : '') + (kwargs.height ? ` height="${kwargs.height}"` : '') + '>' + args.map((v)=>{
             let source = ''
             if (v.match(/^[0-9a-f]{32}$/)) source = './data/' + v
             if (v.startsWith('http://') || v.startsWith('https://')) source = v
@@ -199,7 +216,7 @@ Wiklo.moduleHandlers = {
                 if (uuid) source = './data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
-        }).join('') + '</video>'
+        }).join('') + '</video></div>'
     },
     'nestobject': (args, kwargs) => {
         if (!args.length) return '<object data="">'
@@ -216,6 +233,172 @@ Wiklo.moduleHandlers = {
     },
     'currentunixtime': () => Math.floor(new Date().valueOf() / 1000)+'',
     'revisionunixtime': () => (Wiklo.PAGEINFO?.lastModification || 0)+''
+}
+Wiklo.media = (element) => {
+    const getTimeString = (v) => {
+        if (!v) return '00:00'
+        if (isNaN(v) || v == Infinity) return '--:--'
+        return (v >= 3600 ? Math.floor(v / 3600) + ':' : '')
+        + (((Math.floor(v % 3600 / 60) < 10 ? '0' : '') + Math.floor(v % 3600 / 60)) || '00') + ':'
+        + (((Math.floor(v % 60) < 10 ? '0' : '') + Math.floor(v % 60)) || '00')
+    }
+    const mediamodule = element.parentElement
+    if (!mediamodule.className.includes('mediamodule')) return
+    const mask = mediamodule.querySelector('.videomask')
+    if (mask) {
+        const rect = element.getBoundingClientRect()
+        mask.style.width = element.clientWidth + 'px'
+        mask.style.height = element.clientHeight + 'px'
+        mask.style.top = rect.top + 'px'
+        mask.style.left = rect.left + 'px'
+        mask.pointerWaitTime = 0
+        setInterval(()=>{mask.pointerWaitTime -= 100}, 100)
+        const hideMask = () => {setTimeout(()=>{if (mask.pointerWaitTime <= 0) mask.classList.remove('shown'); else hideMask()}, 100)}
+        const showMask = () => {
+            mask.classList.add('shown')
+            mask.pointerWaitTime = 3000
+            hideMask()
+        }
+
+        mask.addEventListener('mouseenter', (e) => {
+            if (!mask.className.includes('shown')) {
+                mask.classList.add('shown')
+            }
+        })
+        mask.addEventListener('mouseleave', (e) => {
+            if (mask.classList.value.includes('shown')) {
+                mask.classList.remove('shown')
+            }
+        })
+        mask.addEventListener('pointerdown', (e) => {
+            if (e.target != mask || e.pointerType == 'mouse' && e.button != 0) return
+            if (e.pointerType == 'touch') {
+                if (mask.classList.value.includes('shown')) {
+                    mask.classList.remove('shown')
+                } else {
+                    mask.classList.add('shown')
+                }
+            } else {
+                if (!!(element.currentTime > 0 && !element.paused && !element.ended && element.readyState > 2)) {
+                    element.pause()
+                } else {
+                    element.play()
+                }
+            }
+        })
+        mask.addEventListener('pointermove', (e) => {
+            if (e.pointerType == "touch") return
+            showMask()
+        })
+        mask.addEventListener('dblclick', (e) => {
+            if (e.target != mask) return
+            if (document.fullscreenElement) {
+                document.exitFullscreen()
+            } else {
+                mediamodule.requestFullscreen()
+            }
+        })
+        const relocate = () => {
+            const rect = element.getBoundingClientRect()
+            mask.style.width = element.clientWidth + 'px'
+            mask.style.height = element.clientHeight + 'px'
+            mask.style.top = rect.top + 'px'
+            mask.style.left = rect.left + 'px'
+        }
+        window.addEventListener('resize', relocate)
+        window.addEventListener('scroll', relocate)
+    }
+    const seeker = mediamodule.querySelector('.seeker')
+    const volume = mediamodule.querySelector('.volume')
+    const volumeIcon = mediamodule.querySelector('.volume-icon')
+    mediamodule.querySelector('.current').textContent = getTimeString(element.currentTime) + ' / ' + getTimeString(element.duration)
+    mediamodule.querySelector('.play-pause').addEventListener('click', ()=>{
+        if (!!(element.currentTime > 0 && !element.paused && !element.ended && element.readyState > 2)) {
+            element.pause()
+        } else {
+            element.play()
+        }
+    })
+    const updateVolumeIcon = () => {
+        if (element.muted) {
+            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-off.svg)'
+        } else if (element.volume >= 0.75) {
+            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-4.svg)'
+        } else if (element.volume >= 0.5) {
+            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-3.svg)'
+        } else if (element.volume >= 0.25) {
+            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-2.svg)'
+        } else if (element.volume) {
+            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-1.svg)'
+        } else {
+            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-0.svg)'
+        }
+    }
+    const updatePlaying = () => {
+        if (!!(element.currentTime > 0 && !element.paused && !element.ended && element.readyState > 2)) {
+            mediamodule.querySelector('.play-pause').style.backgroundImage = 'url(./static/icons/pause.svg)'
+        } else {
+            mediamodule.querySelector('.play-pause').style.backgroundImage = 'url(./static/icons/play.svg)'
+        }
+    }
+    const updateVolume = () => {
+        volume.value = element.volume
+        volume.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0) 6px, var(--text-color) 6px, var(--text-color) calc(6px + ${element.volume * 100}% - 12px * ${element.volume}), var(--date-color) calc(6px + ${element.volume * 100}% - 12px * ${element.volume}), var(--date-color) calc(100% - 6px), rgba(0,0,0,0) calc(100% - 6px))`
+        mediamodule.querySelector('.current').textContent = getTimeString(element.currentTime) + ' / ' + getTimeString(element.duration)
+    }
+    updateVolume()
+    element.addEventListener('play', updatePlaying)
+    element.addEventListener('playing', updatePlaying)
+    element.addEventListener('pause', updatePlaying)
+    element.addEventListener('timeupdate', ()=>{
+        updatePlaying()
+        seeker.max = element.duration * 1000
+        seeker.value = element.currentTime * 1000
+        const ct = element.currentTime / element.duration
+        let bt
+        if (element.buffered) for (let i=0; i<element.buffered.length; i++) {
+            if (element.buffered.start(i) < element.currentTime && element.currentTime < element.buffered.end(i)) {
+                bt = element.buffered.end(i) / element.duration
+                break
+            }
+        }
+        if (!bt) bt = ct
+        seeker.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0) 6px, var(--text-color) 6px, var(--text-color) calc(6px + ${ct * 100}% - 12px * ${ct}), var(--date-color) calc(6px + ${ct * 100}% - 12px * ${ct}), var(--date-color) calc(6px + ${bt * 100}% - 12px * ${bt}), var(--layer-color) calc(6px + ${bt * 100}% - 12px * ${bt}), var(--layer-color) calc(100% - 6px), rgba(0,0,0,0) calc(100% - 6px))`
+        mediamodule.querySelector('.current').textContent = getTimeString(element.currentTime) + ' / ' + getTimeString(element.duration)
+    })
+    element.addEventListener('volumechange', updateVolume)
+    seeker.addEventListener('input', ()=>{
+        element.currentTime = seeker.value / 1000
+    })
+    volume.addEventListener('input', ()=>{
+        element.volume = volume.value
+        updateVolumeIcon()
+    })
+    mediamodule.querySelector('.loop').addEventListener('click', ()=>{
+        if (element.loop) {
+            mediamodule.querySelector('.loop').style.backgroundImage = 'url(./static/icons/loop-off.svg)'
+        } else {
+            mediamodule.querySelector('.loop').style.backgroundImage = 'url(./static/icons/loop-one.svg)'
+        }
+        element.loop = !element.loop
+    })
+    volumeIcon.addEventListener('click', ()=>{
+        element.muted = !element.muted
+        updateVolumeIcon()
+    })
+    mediamodule.querySelector('.fullscreen')?.addEventListener('click', ()=>{
+        if (document.fullscreenElement) {
+            document.exitFullscreen()
+        } else {
+            mediamodule.requestFullscreen()
+        }
+    })
+    mediamodule.querySelector('.info').addEventListener('click', ()=>{
+        if (location.pathname == '/edit') return
+        if (!element.currentSrc.startsWith(location.origin)) location.href = element.currentSrc
+        if (element.currentSrc.endsWith(Wiklo.PAGEUUID)) return
+        Wiklo.loadUUIDPage(decodeURIComponent(element.currentSrc.split('#')[0].slice(-32))).then(()=>{window.history.pushState(null, null, './?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title})
+    })
 }
 Wiklo.tryHead = (t) => {
     let q = 0
@@ -552,7 +735,7 @@ Wiklo.linkToHTML = (v) => {
         args.push(k.trim())
         return 
     })
-    if (args[0].startsWith('http://') || args[0].startsWith('https://')) return `<a href="${args[0]}" title="${args[0]}" target="${kwargs.target || '_blank'}">${args[1] || args[0]}</a>`
+    if (args[0].startsWith('http://') || args[0].startsWith('https://')) return `<a href="${args[0]}" title="${args[0]}" target="${kwargs.target || '_blank'}">${args[1] || args[0]}</a><div class="linkhover">${args[0]}</div>`
     const hash = args[0].split('#').slice(1).join('#')
     args[0] = args[0].split('#')[0]
     const entries = Object.entries(metadata).filter(([k,v])=>!v.revised)
@@ -562,7 +745,7 @@ Wiklo.linkToHTML = (v) => {
         if (category) categories.push(category)
     }
     const article = args[0].match(/^[0-9a-f]{32}$/) && entries.find(([k,v])=>(args[0]==k)) || entries.find(([k,v])=>(args[0]==v.name)&&v.categories.some(t=>categories.includes(t))) || entries.find(([k,v])=>args[0]==v.name&&v.categories.includes(false)) || entries.find(([k,v])=>args[0]==v.name) || entries.find(([k,v])=>args[0].toLocaleLowerCase()==v.name.toLocaleLowerCase()) || null
-    return `<a href="./?${article ? article[0] : args[0]}${hash ? ('#'+hash) : ''}" title="${kwargs.title || args[0]}"${!article ? ' class="no-article"' : (Wiklo.PAGEUUID == article[0] && !hash ? ' class="self-link"' : '')} target="${kwargs.target || '_self'}">${args[1] || (hash ? (args[0] + ' &#xA7; ' + hash) : args[0])}</a>`
+    return `<a href="./?${article ? article[0] : args[0]}${hash ? ('#'+hash) : ''}" title="${kwargs.title || args[0]}"${!article ? ' class="no-article"' : (Wiklo.PAGEUUID == article[0] && !hash ? ' class="self-link"' : '')} target="${kwargs.target || '_self'}">${args[1] || (hash ? (args[0] + ' &#xA7; ' + hash) : args[0])}</a><div class="linkhover">${article ? ('<h1>'+article[1].name.replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')+'</h1>'+(article[1].description ? Wiklo.modulesHandler(article[1].description) : 'This page does not have a description.')) : ('<h1>'+args[0].replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')+'</h1>This page could not be found.')}</div>`
 }
 Wiklo.textToHTML = (v) => {
     return Wiklo.modulesHandler(
@@ -593,7 +776,7 @@ Wiklo.textToPage = (text, pageinfo=null) => {
             ( '<div class="page-header">'
                 + '<h1 class="page-title">'+(pageinfo.name.replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')||'')+'</h1>'
                 + '<div class="page-info">'
-                    // + (pageinfo.author ? '<div>Author: '+pageinfo.author+'</div>' : '')
+                    // + (pageinfo.author ? '<div>Author: '+pageinfo.author.replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')+'</div>' : '')
                     // + (pageinfo.creation ? '<div>Creation: <span class="date" value='+pageinfo.creation+'>'+new Date(pageinfo.creation).toLocaleString(undefined, Wiklo.timeFormat)+'</span></div>' : '')
                     + (pageinfo.lastModification ? '<div>Last Edit: <span class="date" value='+pageinfo.lastModification+'>'+new Date(pageinfo.lastModification).toLocaleString(undefined, Wiklo.timeFormat)+'</span></div>' : '')
                 + '</div>'
@@ -618,7 +801,7 @@ Wiklo.textToPageRaw = (text, pageinfo=null) => {
             ( '<div class="page-header">'
                 + '<h1 class="page-title">'+(pageinfo.name.replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')||'')+'</h1>'
                 + '<div class="page-info">'
-                    + (pageinfo.author ? '<div>Author: '+pageinfo.author.replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')+'</div>' : '')
+                    // + (pageinfo.author ? '<div>Author: '+pageinfo.author.replace('<', '&#x3C;').replace('>', '&#x3E;').replace('"', '&#x22;')+'</div>' : '')
                     // + (pageinfo.creation ? '<div>Creation: <span class="date" value='+pageinfo.creation+'>'+new Date(pageinfo.creation).toLocaleString()+'</span></div>' : '')
                     + (pageinfo.lastModification ? '<div>Last Modification: <span class="date" value='+pageinfo.lastModification+'>'+new Date(pageinfo.lastModification).toLocaleString()+'</span></div>' : '')
                 + '</div>'
@@ -674,21 +857,24 @@ Wiklo.loadUUIDPage = async (uuid, hash=null, forceLatestVersion=false) => {
             document.querySelector('section').append(Wiklo.textToPage(data, metadata[uuid]))
         }
     } else if (metadata[uuid].MIMEType.startsWith('image')) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestimage|'+uuid+'}}<hr>This is an image file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage('{{nestimage|'+uuid+'}}<hr>'+(metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is an image file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('audio')) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestaudio|'+uuid+'}}<hr>This is an audio file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage('{{nestaudio|'+uuid+'}}<hr>'+(metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is an audio file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('video')) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestvideo|'+uuid+'}}<hr>This is a video file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage('{{nestvideo|'+uuid+'}}<hr>'+(metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is a video file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
     } else if (Wiklo._supportedObjectTypes.includes(metadata[uuid].MIMEType)) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestobject|'+uuid+'|type='+metadata[uuid].MIMEType+'|width=100%|height=400}}<hr>This is an object file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage('{{nestobject|'+uuid+'|type='+metadata[uuid].MIMEType+'|width=100%|height=400}}<hr>'+(metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is an object file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+    } else if (Wiklo._supportedCustomTypes.hasOwnProperty(metadata[uuid].MIMEType)) {
+        const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
+        document.querySelector('section').append(Wiklo.textToPageRaw(Wiklo._supportedCustomTypes[metadata[uuid].MIMEType](data) + '<hr>'+(metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is a text file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a> <a href="./data/'+uuid+'">Raw</a>', metadata[uuid]))
     } else if (Wiklo._supportedCodeTypes.includes(metadata[uuid].MIMEType)) {
         const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
-        document.querySelector('section').append(Wiklo.textToPageRaw('<code>' + data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '</code><hr>This is a text file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPageRaw('<code>' + data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '</code><hr>'+(metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is a text file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('text')) {
         const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
-        document.querySelector('section').append(Wiklo.textToPageRaw(data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '<hr>This is a text file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPageRaw(data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '')+'This is a text file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
     } else {
-        document.querySelector('section').append(Wiklo.textToPage('This is an unknown file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage((metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an unknown file uploaded to this website. ('+metadata[uuid].MIMEType+') <a href="./data/'+uuid+'" download="'+safepagename+'">Download</a>', metadata[uuid]))
     }
     if (metadata[uuid].revised) Wiklo.alert('You are looking at a displaced revision.')
     document.querySelectorAll('section.included').forEach(v=>{v.onloadedmetadata()})
@@ -895,6 +1081,12 @@ window.addEventListener('load', () => {
             if (e.target.search.match(/^\?[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(decodeURIComponent(e.target.search.slice(1)), e.target.hash).then(()=>{window.history.pushState(null, null, './?' + Wiklo.PAGEUUID + e.target.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title})
             else Wiklo.loadPageFromName(decodeURIComponent(e.target.search.slice(1)), Wiklo.PAGEINFO?.categories || [], e.target.hash).then(()=>{window.history.pushState(null, null, './?' + Wiklo.PAGEUUID + e.target.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title})
         }
+    })
+    document.querySelector('section').addEventListener('mousemove', (e) => {
+        document.querySelectorAll('a:hover + div.linkhover').forEach((v)=>{
+            v.style.left = Math.min(Math.max(4, e.clientX - v.clientWidth / 2), window.innerWidth - v.clientWidth - 4) + 'px'
+            v.style.bottom = Math.min(window.innerHeight - e.clientY - window.scrollY + 12, window.innerHeight - v.clientHeight - window.scrollY - 4) + 'px'
+        })
     })
     document.body.onpopstate = Wiklo.loadFromSearch
     Wiklo.loadFromSearch(Wiklo._searchEngineReferrers.includes(document.referrer))
