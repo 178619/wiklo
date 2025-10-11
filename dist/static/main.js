@@ -194,7 +194,8 @@ Wiklo.moduleHandlers = {
     },
     'nestaudio': (args, kwargs) => {
         if (!args.length) return '<audio></audio>'
-        return '<div class="mediamodule"><button class="play-pause"></button><button class="loop"></button><input class="seeker" type="range" value="0" min="0" max="0"><div class="current">00:00/00:00</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"><button class="info"></button><audio preload="metadata" onloadedmetadata="Wiklo.media(this)">' + args.map((v)=>{
+        const native = Wiklo.getTrue(kwargs.native)
+        const tag = `<audio preload="metadata" onloadedmetadata="Wiklo.media(this)"${native ? ' controls' : ''}>${args.map((v)=>{
             let source = ''
             if (v.match(/^[0-9a-f]{32}$/)) source = './data/' + v
             if (v.startsWith('http://') || v.startsWith('https://')) source = v
@@ -203,11 +204,14 @@ Wiklo.moduleHandlers = {
                 if (uuid) source = './data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
-        }).join('') + '</audio></div>'
+        }).join('')}</audio>`
+        if (native) return tag
+        return '<div class="mediamodule"><button class="play-pause"></button><button class="loop"></button><input class="seeker" type="range" value="0" min="0" max="0"><div class="current">--:-- / --:--</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"><button class="info"></button>' + tag + '</div>'
     },
     'nestvideo': (args, kwargs) => {
         if (!args.length) return '<video></video>'
-        return '<div class="mediamodule"><div class="videomask shown"><input class="seeker" type="range" value="0" min="0" max="0"><div class="controls"><div><button class="play-pause"></button><button class="loop"></button><div class="current">00:00/00:00</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"></div><div><button class="info"></button><button class="fullscreen"></button></div></div></div><video preload="auto" onloadedmetadata="Wiklo.media(this)"' + (kwargs.width ? ` width="${kwargs.width}"` : '') + (kwargs.height ? ` height="${kwargs.height}"` : '') + '>' + args.map((v)=>{
+        const native = Wiklo.getTrue(kwargs.native)
+        const tag = `<video preload="auto" onloadedmetadata="Wiklo.media(this)"${native ? ' controls' : ''}${kwargs.width ? ` width="${kwargs.width}"` : ''}${kwargs.height ? ` height="${kwargs.height}"` : ''}>${args.map((v)=>{
             let source = ''
             if (v.match(/^[0-9a-f]{32}$/)) source = './data/' + v
             if (v.startsWith('http://') || v.startsWith('https://')) source = v
@@ -216,7 +220,9 @@ Wiklo.moduleHandlers = {
                 if (uuid) source = './data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
-        }).join('') + '</video></div>'
+        }).join('')} + '</video>`
+        if (native) return tag
+        return '<div class="mediamodule"><div class="videomask shown"><input class="seeker" type="range" value="0" min="0" max="0"><div class="controls"><div><button class="play-pause"></button><button class="loop"></button><div class="current">--:-- / --:--</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"></div><div><button class="info"></button><button class="fullscreen"></button></div></div></div>' + tag + '</div>'
     },
     'nestobject': (args, kwargs) => {
         if (!args.length) return '<object data="">'
@@ -343,7 +349,7 @@ Wiklo.media = (element) => {
     }
     const updateVolume = () => {
         volume.value = element.volume
-        volume.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0) 6px, var(--text-color) 6px, var(--text-color) calc(6px + ${element.volume * 100}% - 12px * ${element.volume}), var(--date-color) calc(6px + ${element.volume * 100}% - 12px * ${element.volume}), var(--date-color) calc(100% - 6px), rgba(0,0,0,0) calc(100% - 6px))`
+        volume.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0) 6px, var(--text-color) 6px calc(6px + ${element.volume * 100}% - 12px * ${element.volume}), var(--date-color) calc(6px + ${element.volume * 100}% - 12px * ${element.volume}) calc(100% - 6px), rgba(0,0,0,0) calc(100% - 6px))`
         mediamodule.querySelector('.current').textContent = getTimeString(element.currentTime) + ' / ' + getTimeString(element.duration)
     }
     updateVolume()
@@ -363,7 +369,7 @@ Wiklo.media = (element) => {
             }
         }
         if (!bt) bt = ct
-        seeker.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0) 6px, var(--text-color) 6px, var(--text-color) calc(6px + ${ct * 100}% - 12px * ${ct}), var(--date-color) calc(6px + ${ct * 100}% - 12px * ${ct}), var(--date-color) calc(6px + ${bt * 100}% - 12px * ${bt}), var(--layer-color) calc(6px + ${bt * 100}% - 12px * ${bt}), var(--layer-color) calc(100% - 6px), rgba(0,0,0,0) calc(100% - 6px))`
+        seeker.style.backgroundImage = `linear-gradient(to right, rgba(0,0,0,0) 6px, var(--text-color) 6px calc(6px + ${ct * 100}% - 12px * ${ct}), var(--date-color) calc(6px + ${ct * 100}% - 12px * ${ct}) calc(6px + ${bt * 100}% - 12px * ${bt}), var(--layer-color) calc(6px + ${bt * 100}% - 12px * ${bt}) calc(100% - 6px), rgba(0,0,0,0) calc(100% - 6px))`
         mediamodule.querySelector('.current').textContent = getTimeString(element.currentTime) + ' / ' + getTimeString(element.duration)
     })
     element.addEventListener('volumechange', updateVolume)
