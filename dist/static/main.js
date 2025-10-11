@@ -23,15 +23,17 @@ Object.defineProperty(Wiklo, 'PAGEINFO', {
         return Wiklo.getMetadataUnsafe()[Wiklo.PAGEUUID]
     }
 })
-Wiklo.alert = (v, t='INFO', l=4000) => {
+Wiklo.alert = (v, t='INFO', l=4000, k=null) => {
     if (!document.querySelector('#wiklo-alert-container')) {
         const c = document.createElement('div')
         c.id = 'wiklo-alert-container'
         document.body.appendChild(c)
     }
+    if (k && document.querySelector('#wiklo-alert-container > #wiklo-alert-' + k)) return
     const d = document.createElement('div')
     d.innerHTML = v
     if (t) d.classList.add(t.toUpperCase())
+    if (k) d.id = '#wiklo-alert-' + k
     document.querySelector('#wiklo-alert-container').appendChild(d)
     d.style.opacity = 1
     setTimeout(()=>{if (d) d.style.right = '-16384px'}, l)
