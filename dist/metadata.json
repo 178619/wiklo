@@ -128,9 +128,7 @@
         ],
         "MIMEType": "text/wkl",
         "description": "A hyperlink that connects into another page",
-        "revisions": [
-            "5a2eb68e196144fab25d1023be1f7704"
-        ]
+        "revised": true
     },
     "68dac0a5f2294fdb8a037e22e70ce74f": {
         "name": "Wiklo",
@@ -144,6 +142,21 @@
         "description": "A web framework that generates a static site from wikitext",
         "revisions": [
             "b58beb85f55844edabe6778877869220"
+        ]
+    },
+    "fb8e0c0338c24d9d8404a4f6b09c0b35": {
+        "name": "Link",
+        "author": "Fryze",
+        "lastModification": 1761708955657,
+        "creation": 1738173880340,
+        "categories": [
+            "ae87edb9d97e4789a5bc9915adbb45e5"
+        ],
+        "MIMEType": "text/wkl",
+        "description": "A hyperlink that connects into another page",
+        "revisions": [
+            "5a2eb68e196144fab25d1023be1f7704",
+            "8ef9090187d84bae9f22a355dc512ad4"
         ]
     }
 }
