@@ -6,6 +6,8 @@ Wiklo is a simple [[https://en.wikipedia.org/wiki/Static_site_generator|Static S
 
 To edit this page, find <code>/dist/static/custom.js</code> and edit <code>Wiklo.home</code>.
 
+Wiklo is not meant to be used as a public editable wiki. It inherently allows script execution, so it never should allow any edit unless it is from a trusted source.
+
 === About Wiklo ===
 Check Article [[Wiklo|category=Wiklo]].
 {{articlelist|sortedby=name|category=wiklo}}
