@@ -191,7 +191,7 @@ Wiklo.moduleHandlers = {
             uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
             if (uuid) source = './data/' + uuid
         }
-        if (!source) '<img src="">'
+        if (!source) return '<img src="">'
         return `<img src="${source}"${kwargs.class ? (' class="'+kwargs.class+'"') : ''}${kwargs.alt ? (' alt="'+kwargs.alt+'"') : ''}${kwargs.width ? (' width="'+kwargs.width+'"') : ''}${kwargs.height ? (' height="'+kwargs.height+'"') : ''} onerror="Wiklo.retryImage(this, '${uuid || args[0]}')">`
     },
     'nestaudio': (args, kwargs) => {
@@ -222,7 +222,7 @@ Wiklo.moduleHandlers = {
                 if (uuid) source = './data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
-        }).join('')} + '</video>`
+        }).join('')}</video>`
         if (native) return tag
         return '<div class="mediamodule"><div class="videomask shown"><input class="seeker" type="range" value="0" min="0" max="0"><div class="controls"><div><button class="play-pause"></button><button class="loop"></button><div class="current">--:-- / --:--</div><button class="volume-icon"></button><input class="volume" type="range" value="0" min="0" max="1" step="0.000001"></div><div><button class="info"></button><button class="fullscreen"></button></div></div></div>' + tag + '</div>'
     },
@@ -236,7 +236,7 @@ Wiklo.moduleHandlers = {
             uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
             if (uuid) source = './data/' + uuid
         }
-        if (!source) '<object data="">'
+        if (!source) return '<object data="">'
         return `<object data="${source}" width="${kwargs.width}" height="${kwargs.height}" type="${kwargs.type}"></object>`
     },
     'currentunixtime': () => Math.floor(new Date().valueOf() / 1000)+'',
@@ -1049,6 +1049,7 @@ Wiklo.afterPageLoad = () => {
                 const rowArray = Array.from(v.querySelectorAll('tr:not(.sorttop):not(.sortbottom):has(td)'))
                 rowArray.sort((row1, row2)=>{
                     if (!row1.cells[sortIndex] && !row2.cells[sortIndex]) return 0
+                    if (!row1.cells[sortIndex]) return Infinity
                     if (!row2.cells[sortIndex]) return -Infinity
                     const r1 = row1.cells[sortIndex].getAttribute('data-sort-value') ?? row1.cells[sortIndex].querySelector('[data-sort-value]')?.getAttribute('data-sort-value') ?? row1.cells[sortIndex].textContent
                     const r2 = row2.cells[sortIndex].getAttribute('data-sort-value') ?? row2.cells[sortIndex].querySelector('[data-sort-value]')?.getAttribute('data-sort-value') ?? row2.cells[sortIndex].textContent
@@ -1221,7 +1222,7 @@ const updateButtons = (r=Wiklo.editable) => {
     }
     if (r || Wiklo.editable) {
         if (!newlink || !editlink || !deletelink) return
-        editable = location.search && location.search.match(/^\?[0-9a-f]{32}$/)
+        const editable = location.search && location.search.match(/^\?[0-9a-f]{32}$/)
         newlink.style.display = 'block'
         editlink.style.display = editable ? 'block' : 'none'
         editlink.onclick = (e) => {
