@@ -1,2 +1,3 @@
 config.json
-dist/static/auto.js
+dist/auto.js
+.DS_Store
