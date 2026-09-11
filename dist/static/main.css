@@ -840,17 +840,17 @@ ol.wiklo-page-history {
 */
 
 form {
-    input[type=text], textarea {
+    input[type=text], input[type=password], textarea {
         font-family: var(--font-monospace);
         font-size: 14px;
         background-color: var(--background-sub-color);
         color: var(--text-color);
         border: 1px solid var(--date-color);
     }
-    input[type=text]:focus, textarea:focus {
+    :is(input[type=text], input[type=password], textarea):focus {
         outline: 1px solid var(--text-color);
     }
-    input[type=text]:disabled, textarea:disabled {
+    :is(input[type=text], input[type=password], textarea):disabled {
         background-color: var(--background-color);
         color: var(--date-color);
     }

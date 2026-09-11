@@ -9,6 +9,10 @@
     <input id="authorcookie" type="button" value="Save Author Name to Cookie" style="display: none;">
     <ol id="categorylist"></ol>
     <hr>
+    <label><input id="isencrypt" type="checkbox">Encrypt this page</label>
+    <input id="password" type="password" placeholder="Encryption Password" style="display: none;">
+    <input id="password2" type="password" placeholder="Confirm Password" style="display: none;">
+    <hr>
     <input id="description" type="text" placeholder="Short Description">
     <hr>
     <textarea id="content" name="content" spellcheck="false"></textarea>
@@ -32,8 +36,22 @@
                 document.querySelector('form input#description').value = metadata[uuid].description || ''
                 document.querySelector('form input#iscategory').checked = metadata[uuid].categories.includes(true)
                 document.querySelector('form input#isdisambiguation').checked = metadata[uuid].categories.includes(false)
-                if (metadata[uuid].MIMEType.startsWith('text')) Wiklo.loadUUIDData(uuid).then(data=>data.text()).then((data)=>{
-                    document.querySelector('form textarea').value = data
+                if (metadata[uuid].MIMEType.startsWith('text')) Wiklo.loadUUIDData(uuid).then(data=>data.arrayBuffer()).then(async (raw)=>{
+                    let text
+                    if (metadata[uuid].encrypted) {
+                        const result = await Wiklo.crypto.getKeyForPage(uuid, metadata[uuid].encrypted, raw)
+                        if (!result) {
+                            Wiklo.alert('Cannot edit: password required to decrypt existing content.', 'ERROR')
+                            return
+                        }
+                        text = new TextDecoder().decode(result.plaintext)
+                        form.querySelector('input#isencrypt').checked = true
+                        form.querySelector('input#password').style.display = 'inline-block'
+                        form.querySelector('input#password2').style.display = 'inline-block'
+                    } else {
+                        text = new TextDecoder().decode(raw)
+                    }
+                    document.querySelector('form textarea').value = text
                     // ----
                     loadPage()
                 })
@@ -59,7 +77,15 @@
             form.querySelector('input#name').placeholder = 'Title'
             loadPage()
         })
-        form.addEventListener('submit', (e) => {
+        form.querySelector('input#isencrypt').addEventListener('change', (e) => {
+            form.querySelector('input#password').style.display = e.target.checked ? 'inline-block' : 'none'
+            form.querySelector('input#password2').style.display = e.target.checked ? 'inline-block' : 'none'
+            if (!e.target.checked) {
+                form.querySelector('input#password').value = ''
+                form.querySelector('input#password2').value = ''
+            }
+        })
+        form.addEventListener('submit', async (e) => {
             e.preventDefault()
             let data = new FormData()
             let uuid = form.querySelector('input#uuid').value
@@ -78,13 +104,27 @@
             else if (!fileInput.files.length) data.append('type', 'text/wkl')
             if (author && author.length) data.append('author', author)
             if (description && description.length) data.append('description', description)
+            let body = fileInput.files.length ? fileInput.files[0] : form.querySelector('textarea').value
+            let derivedKey = null
+            if (form.querySelector('input#isencrypt').checked) {
+                const password = form.querySelector('input#password').value
+                const password2 = form.querySelector('input#password2').value
+                if (!password) return Wiklo.alert('Client Error: Password is required to encrypt', 'error')
+                if (password !== password2) return Wiklo.alert('Client Error: Passwords do not match', 'error')
+                const plainBytes = fileInput.files.length ? await fileInput.files[0].arrayBuffer() : new TextEncoder().encode(form.querySelector('textarea').value)
+                const enc = await Wiklo.crypto.encrypt(plainBytes, password)
+                data.append('encrypted', enc.encrypted)
+                body = new Blob([enc.ciphertext])
+                derivedKey = await Wiklo.crypto.deriveKey(password, Wiklo.crypto.parseEncrypted(enc.encrypted).salt, Wiklo.crypto.parseEncrypted(enc.encrypted).iterations)
+            }
             let queries = new URLSearchParams(data)
             fetch('/?'+queries, {
                 method: "PUT",
-                body: fileInput.files.length ? fileInput.files[0] : form.querySelector('textarea').value
+                body
             }).then(response => response.json()).then(r => {
                 if (r.error) return Wiklo.alert('Bad Request: ' + r.description, 'error')
                 if (!r.uuid) return Wiklo.alert('Unknown Error (This is likely to be a server-side issue)', 'error')
+                if (derivedKey) Wiklo._derivedKeyCache[r.uuid] = derivedKey
                 Wiklo.alert(`Page successfully ${uuid ? 'edited' : 'created'}, Redirecting in a few seconds...`, 'info')
                 setTimeout(()=>{window.location.href = './?' + r.uuid}, 2000)
             })

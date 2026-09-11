@@ -185,17 +185,22 @@ Wiklo.moduleHandlers = {
         if (!args.length) return '<img src="">'
         let source = null
         let uuid = null
-        if (args[0].match(/^[0-9a-f]{32}$/)) source = './data/' + args[0]
+        if (args[0].match(/^[0-9a-f]{32}$/)) uuid = args[0]
         else if (args[0].startsWith('http://') || args[0].startsWith('https://')) source = args[0]
-        else {
-            uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
-            if (uuid) source = './data/' + uuid
+        else uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
+        if (uuid) {
+            if (Wiklo.getMetadataUnsafe()[uuid]?.encrypted) return '<span class="module-error">(encrypted image, cannot inline — <a href="?' + uuid + '">view page</a>)</span>'
+            source = './data/' + uuid
         }
         if (!source) return '<img src="">'
         return `<img src="${source}"${kwargs.class ? (' class="' + kwargs.class + '"') : ''}${kwargs.alt ? (' alt="' + kwargs.alt + '"') : ''}${kwargs.width ? (' width="' + kwargs.width + '"') : ''}${kwargs.height ? (' height="' + kwargs.height + '"') : ''} onerror="Wiklo.retryImage(this, '${uuid || args[0]}')">`
     },
     'nestaudio': (args, kwargs) => {
         if (!args.length) return '<audio></audio>'
+        if (args[0].match(/^[0-9a-f]{32}$/) || (!args[0].startsWith('http://') && !args[0].startsWith('https://'))) {
+            const uuid = args[0].match(/^[0-9a-f]{32}$/) ? args[0] : Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
+            if (uuid && Wiklo.getMetadataUnsafe()[uuid]?.encrypted) return '<span class="module-error">(encrypted audio, cannot inline — <a href="?' + uuid + '">view page</a>)</span>'
+        }
         const native = Wiklo.getTrue(kwargs.native)
         const tag = `<audio preload="metadata" onloadedmetadata="Wiklo.media(this)"${native ? ' controls' : ''}>${args.map((v) => {
             let source = ''
@@ -212,6 +217,10 @@ Wiklo.moduleHandlers = {
     },
     'nestvideo': (args, kwargs) => {
         if (!args.length) return '<video></video>'
+        if (args[0].match(/^[0-9a-f]{32}$/) || (!args[0].startsWith('http://') && !args[0].startsWith('https://'))) {
+            const uuid = args[0].match(/^[0-9a-f]{32}$/) ? args[0] : Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
+            if (uuid && Wiklo.getMetadataUnsafe()[uuid]?.encrypted) return '<span class="module-error">(encrypted video, cannot inline — <a href="?' + uuid + '">view page</a>)</span>'
+        }
         const native = Wiklo.getTrue(kwargs.native)
         const tag = `<video preload="auto" onloadedmetadata="Wiklo.media(this)"${native ? ' controls' : ''}${kwargs.width ? ` width="${kwargs.width}"` : ''}${kwargs.height ? ` height="${kwargs.height}"` : ''}>${args.map((v) => {
             let source = ''
@@ -230,11 +239,12 @@ Wiklo.moduleHandlers = {
         if (!args.length) return '<object data="">'
         let source = null
         let uuid = null
-        if (args[0].match(/^[0-9a-f]{32}$/)) source = './data/' + args[0]
+        if (args[0].match(/^[0-9a-f]{32}$/)) uuid = args[0]
         else if (args[0].startsWith('http://') || args[0].startsWith('https://')) source = args[0]
-        else {
-            uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
-            if (uuid) source = './data/' + uuid
+        else uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
+        if (uuid) {
+            if (Wiklo.getMetadataUnsafe()[uuid]?.encrypted) return '<span class="module-error">(encrypted object, cannot inline — <a href="?' + uuid + '">view page</a>)</span>'
+            source = './data/' + uuid
         }
         if (!source) return '<object data="">'
         return `<object data="${source}" width="${kwargs.width}" height="${kwargs.height}" type="${kwargs.type}"></object>`
@@ -907,6 +917,23 @@ Wiklo.loadUUIDData = async (uuid) => {
     if (!metadata.hasOwnProperty(uuid)) return null
     return await fetch('./data/' + uuid)
 }
+Wiklo.decryptAndDownload = async (uuid) => {
+    const metadata = await Wiklo.getMetadata()
+    const info = metadata[uuid]
+    if (!info?.encrypted) return
+    const raw = await (await Wiklo.loadUUIDData(uuid)).arrayBuffer()
+    const result = await Wiklo.crypto.getKeyForPage(uuid, info.encrypted, raw)
+    if (!result) return
+    const blob = new Blob([result.plaintext], { type: info.MIMEType })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = info.name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
 Wiklo.loadUUIDPage = async (uuid, hash = null, forceLatestVersion = false) => {
     const metadata = await Wiklo.getMetadata()
     if (!metadata.hasOwnProperty(uuid)) return
@@ -925,9 +952,21 @@ Wiklo.loadUUIDPage = async (uuid, hash = null, forceLatestVersion = false) => {
     Wiklo.PAGEUUID = uuid
     document.querySelectorAll('article').forEach(v => { v.remove() })
     const safepagename = metadata[uuid].name.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;').replaceAll('"', '&#x22;')
+    const encryptedNotice = (label) => 'This is an encrypted ' + label + ' file. (' + metadata[uuid].MIMEType + ') <button onclick="Wiklo.decryptAndDownload(\'' + uuid + '\')">Decrypt &amp; Download</button>'
     if (metadata[uuid].MIMEType == 'text/wkl') {
-        const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
-        if (data.startsWith('#redirect ') && hash != '#no-redirect-1') {
+        let data = null
+        let locked = false
+        if (metadata[uuid].encrypted) {
+            const raw = await (await Wiklo.loadUUIDData(uuid)).arrayBuffer()
+            const result = await Wiklo.crypto.getKeyForPage(uuid, metadata[uuid].encrypted, raw)
+            if (result) data = new TextDecoder().decode(result.plaintext)
+            else locked = true
+        } else {
+            data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
+        }
+        if (locked) {
+            document.querySelector('section').append(Wiklo.textToPage('This page is encrypted. <a href="#" onclick="Wiklo.loadUUIDPage(Wiklo.PAGEUUID);return false;">Try again</a>', metadata[uuid]))
+        } else if (data.startsWith('#redirect ') && hash != '#no-redirect-1') {
             if (data.slice(10).split('#')[0].match(/^[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(data.slice(10).split('#')[0], data.slice(10).split('#')[1] || hash).then(() => {
                 window.history.replaceState(null, null, './?' + Wiklo.PAGEUUID + (data.slice(10).split('#')[1] || hash || ''))
                 document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title
@@ -939,22 +978,18 @@ Wiklo.loadUUIDPage = async (uuid, hash = null, forceLatestVersion = false) => {
                 Wiklo.alert(`Redirected from <a href="?${uuid}#no-redirect-1">${safepagename}</a>.`)
             })
         } else {
-            if (metadata[uuid].encrypted) {
-                let code = null
-                while (!code) {
-                    code = window.prompt('This article is encrypted. You need to ender a code.')
-                }
-            }
             document.querySelector('section').append(Wiklo.textToPage(data, metadata[uuid]))
         }
     } else if (metadata[uuid].MIMEType.startsWith('image')) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestimage|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an image file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('image') : ('{{nestimage|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an image file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('audio')) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestaudio|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an audio file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('audio') : ('{{nestaudio|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an audio file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('video')) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestvideo|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a video file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('video') : ('{{nestvideo|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a video file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (Wiklo._supportedObjectTypes.includes(metadata[uuid].MIMEType)) {
-        document.querySelector('section').append(Wiklo.textToPage('{{nestobject|' + uuid + '|type=' + metadata[uuid].MIMEType + '|width=100%|height=400}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an object file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('object') : ('{{nestobject|' + uuid + '|type=' + metadata[uuid].MIMEType + '|width=100%|height=400}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an object file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
+    } else if (metadata[uuid].encrypted) {
+        document.querySelector('section').append(Wiklo.textToPage(encryptedNotice('file'), metadata[uuid]))
     } else if (Wiklo._supportedCustomTypes.hasOwnProperty(metadata[uuid].MIMEType)) {
         const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
         document.querySelector('section').append(Wiklo.textToPageRaw(Wiklo._supportedCustomTypes[metadata[uuid].MIMEType](data) + '<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a> <a href="./data/' + uuid + '">Raw</a>', metadata[uuid]))
@@ -1087,7 +1122,27 @@ Wiklo.getUUIDPageComponent = async (section) => {
     } else if (metadata[uuid].MIMEType.startsWith('video')) {
         section.innerHTML = Wiklo.textToHTML(`{{nest|${uuid}}}`)
     } else if (metadata[uuid].MIMEType.startsWith('text')) {
-        const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
+        const raw = await (await Wiklo.loadUUIDData(uuid)).arrayBuffer()
+        let data
+        if (metadata[uuid].encrypted) {
+            const result = await Wiklo.crypto.getKeyForPage(uuid, metadata[uuid].encrypted, raw)
+            if (!result) {
+                section.innerHTML = ''
+                const span = document.createElement('span')
+                span.className = 'module-error'
+                span.textContent = 'This transcluded page is encrypted and locked. '
+                const retry = document.createElement('a')
+                retry.href = '#'
+                retry.textContent = 'Retry'
+                retry.addEventListener('click', (e) => { e.preventDefault(); Wiklo.getUUIDPageComponent(section) })
+                span.appendChild(retry)
+                section.appendChild(span)
+                return
+            }
+            data = new TextDecoder().decode(result.plaintext)
+        } else {
+            data = new TextDecoder().decode(raw)
+        }
         if (data.startsWith('#redirect ')) {
             if (data.slice(10).match(/^[0-9a-f]{32}$/)) return await Wiklo.getUUIDPageComponent(data.slice(10), section)
             else return await Wiklo.getUUIDPageComponent(await Wiklo.getPageUUID(data.slice(10)), section)
