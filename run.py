@@ -54,7 +54,7 @@ if not os.path.isdir(config['dir']+'/data'):
     os.mkdir(config['dir']+'/data')
 
 try:
-    with open(f'./{config['dir']}/auto.js', 'wb') as file:
+    with open(f'./{config["dir"]}/auto.js', 'wb') as file:
         file.write(('''// Generated automatically. Do not modify manually.
 (()=>{
 Wiklo.title = `''' + config['name'].replace('`', '\\`') + '''`
@@ -63,11 +63,11 @@ except:
     pass
 
 try:
-    with open(f'./{config['dir']}/metadata.json', 'rb') as file:
+    with open(f'./{config["dir"]}/metadata.json', 'rb') as file:
         metadata = json.load(file)
 except FileNotFoundError:
     metadata = {}
-    with open(f'./{config['dir']}/metadata.json', 'wb') as file:
+    with open(f'./{config["dir"]}/metadata.json', 'wb') as file:
         file.write(json.dumps(metadata, ensure_ascii=False, indent=4).encode('utf-8'))
 
 try:
@@ -82,7 +82,7 @@ base = base.replace('<!--WIKLO.NAME-->', config['name']).replace('<!--WIKLO.DESC
 
 
 homepage = base.replace('<!--WIKLO.CONTENTS-->', '<section></section>')
-with open(f'./{config['dir']}/index.html', 'wb') as file:
+with open(f'./{config["dir"]}/index.html', 'wb') as file:
     file.write(homepage.encode('utf-8'))
 
 try:
@@ -122,7 +122,7 @@ class Server(BaseHTTPRequestHandler):
             self.sendText(editpage, 'text/html')
             return
         try:
-            if path.startswith(f'/{config['dir']}/'): path = path[(len(config['dir'])+1):]
+            if path.startswith(f'/{config["dir"]}/'): path = path[(len(config['dir'])+1):]
             path = config['dir'] + path
             if path.endswith('/'): path += 'index.html'
             with open(path, 'rb') as file:
@@ -192,10 +192,10 @@ class Server(BaseHTTPRequestHandler):
                 #     if params.get('uuid') in newData['categories']:
                 #         newData['categories'].remove(params.get('uuid'))
         try:
-            with open(f'./{config['dir']}/data/'+uid, 'wb') as file:
+            with open(f'./{config["dir"]}/data/{uid}', 'wb') as file:
                 file.write(data)
             metadata[uid] = newData
-            with open(f'./{config['dir']}/metadata.json', 'wb') as file:
+            with open(f'./{config["dir"]}/metadata.json', 'wb') as file:
                 file.write(json.dumps(metadata, ensure_ascii=False, indent=4).encode('utf-8'))
             self.sendText('{"uuid": "'+uid+'"}', 'application/json', 201)
             return
@@ -219,7 +219,7 @@ class Server(BaseHTTPRequestHandler):
         try:
             # os.remove(f'./{config['dir']}/data/'+path)
             metadata[path]['revised'] = True
-            with open(f'./{config['dir']}/metadata.json', 'wb') as file:
+            with open(f'./{config["dir"]}/metadata.json', 'wb') as file:
                 file.write(json.dumps(metadata, ensure_ascii=False, indent=4).encode('utf-8'))
             self.send_response(204)
             self.end_headers()
