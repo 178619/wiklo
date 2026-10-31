@@ -20,7 +20,8 @@ while type(config.get('description')) != str:
     config['description'] = input('Short Description (Default: \'\'): ')
 
 while type(config.get('host')) != str:
-    config['host'] = input('Host (Default: \'\'): ')
+    config['host'] = input('Host (Default: \'127.0.0.1\'): ')
+    if config.get('host') == '': config['host'] = '127.0.0.1'
 
 while not config.get('port') or type(config.get('port')) != int:
     try:
