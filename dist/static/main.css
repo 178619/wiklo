@@ -78,7 +78,7 @@ body {
 */
 
 header {
-    font-family: RobotoMono, NotoSans, sans-serif;
+    font-family: var(--font-sans-serif);
     height: 50px;
     background: var(--header-background-color);
     padding: 5px;
