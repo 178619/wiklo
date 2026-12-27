@@ -126,7 +126,7 @@
                 if (!r.uuid) return Wiklo.alert('Unknown Error (This is likely to be a server-side issue)', 'error')
                 if (derivedKey) Wiklo._derivedKeyCache[r.uuid] = derivedKey
                 Wiklo.alert(`Page successfully ${uuid ? 'edited' : 'created'}, Redirecting in a few seconds...`, 'info')
-                setTimeout(()=>{window.location.href = './?' + r.uuid}, 2000)
+                setTimeout(()=>{window.location.href = '?' + r.uuid}, 2000)
             })
         })
         const getByteText = (value) => {

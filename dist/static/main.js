@@ -5,7 +5,7 @@ const { document, location } = window
 Wiklo.metadataTemp = []
 Wiklo.getMetadata = async () => {
     if (Wiklo.metadataTemp.length) return Wiklo.metadataTemp[0]
-    Wiklo.metadataTemp.push(await (await fetch('./metadata.json')).json())
+    Wiklo.metadataTemp.push(await (await fetch('metadata.json')).json())
     return Wiklo.metadataTemp[0] || {}
 }
 Wiklo.getMetadataUnsafe = () => {
@@ -190,7 +190,7 @@ Wiklo.moduleHandlers = {
         else uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
         if (uuid) {
             if (Wiklo.getMetadataUnsafe()[uuid]?.encrypted) return '<span class="module-error">(encrypted image, cannot inline — <a href="?' + uuid + '">view page</a>)</span>'
-            source = './data/' + uuid
+            source = 'data/' + uuid
         }
         if (!source) return '<img src="">'
         return `<img src="${source}"${kwargs.class ? (' class="' + kwargs.class + '"') : ''}${kwargs.alt ? (' alt="' + kwargs.alt + '"') : ''}${kwargs.width ? (' width="' + kwargs.width + '"') : ''}${kwargs.height ? (' height="' + kwargs.height + '"') : ''} onerror="Wiklo.retryImage(this, '${uuid || args[0]}')">`
@@ -204,11 +204,11 @@ Wiklo.moduleHandlers = {
         const native = Wiklo.getTrue(kwargs.native)
         const tag = `<audio preload="metadata" onloadedmetadata="Wiklo.media(this)"${native ? ' controls' : ''}>${args.map((v) => {
             let source = ''
-            if (v.match(/^[0-9a-f]{32}$/)) source = './data/' + v
+            if (v.match(/^[0-9a-f]{32}$/)) source = 'data/' + v
             if (v.startsWith('http://') || v.startsWith('https://')) source = v
             else {
                 const uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(v), Wiklo.PAGEINFO?.categories || [])
-                if (uuid) source = './data/' + uuid
+                if (uuid) source = 'data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
         }).join('')}</audio>`
@@ -224,11 +224,11 @@ Wiklo.moduleHandlers = {
         const native = Wiklo.getTrue(kwargs.native)
         const tag = `<video preload="auto" onloadedmetadata="Wiklo.media(this)"${native ? ' controls' : ''}${kwargs.width ? ` width="${kwargs.width}"` : ''}${kwargs.height ? ` height="${kwargs.height}"` : ''}>${args.map((v) => {
             let source = ''
-            if (v.match(/^[0-9a-f]{32}$/)) source = './data/' + v
+            if (v.match(/^[0-9a-f]{32}$/)) source = 'data/' + v
             if (v.startsWith('http://') || v.startsWith('https://')) source = v
             else {
                 const uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(v), Wiklo.PAGEINFO?.categories || [])
-                if (uuid) source = './data/' + uuid
+                if (uuid) source = 'data/' + uuid
             }
             return source ? `<source src=${source}>` : ''
         }).join('')}</video>`
@@ -244,7 +244,7 @@ Wiklo.moduleHandlers = {
         else uuid = Wiklo.getPageUUIDUnsafe(decodeURIComponent(args[0]), Wiklo.PAGEINFO?.categories || [])
         if (uuid) {
             if (Wiklo.getMetadataUnsafe()[uuid]?.encrypted) return '<span class="module-error">(encrypted object, cannot inline — <a href="?' + uuid + '">view page</a>)</span>'
-            source = './data/' + uuid
+            source = 'data/' + uuid
         }
         if (!source) return '<object data="">'
         return `<object data="${source}" width="${kwargs.width}" height="${kwargs.height}" type="${kwargs.type}"></object>`
@@ -331,24 +331,24 @@ Wiklo.media = (element) => {
     })
     const updateVolumeIcon = () => {
         if (element.muted) {
-            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-off.svg)'
+            volumeIcon.style.backgroundImage = 'url(static/icons/volume-off.svg)'
         } else if (element.volume >= 0.75) {
-            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-4.svg)'
+            volumeIcon.style.backgroundImage = 'url(static/icons/volume-4.svg)'
         } else if (element.volume >= 0.5) {
-            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-3.svg)'
+            volumeIcon.style.backgroundImage = 'url(static/icons/volume-3.svg)'
         } else if (element.volume >= 0.25) {
-            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-2.svg)'
+            volumeIcon.style.backgroundImage = 'url(static/icons/volume-2.svg)'
         } else if (element.volume) {
-            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-1.svg)'
+            volumeIcon.style.backgroundImage = 'url(static/icons/volume-1.svg)'
         } else {
-            volumeIcon.style.backgroundImage = 'url(./static/icons/volume-0.svg)'
+            volumeIcon.style.backgroundImage = 'url(static/icons/volume-0.svg)'
         }
     }
     const updatePlaying = () => {
         if (!!(element.currentTime > 0 && !element.paused && !element.ended && element.readyState > 2)) {
-            mediamodule.querySelector('.play-pause').style.backgroundImage = 'url(./static/icons/pause.svg)'
+            mediamodule.querySelector('.play-pause').style.backgroundImage = 'url(static/icons/pause.svg)'
         } else {
-            mediamodule.querySelector('.play-pause').style.backgroundImage = 'url(./static/icons/play.svg)'
+            mediamodule.querySelector('.play-pause').style.backgroundImage = 'url(static/icons/play.svg)'
         }
     }
     const updateVolume = () => {
@@ -386,9 +386,9 @@ Wiklo.media = (element) => {
     })
     mediamodule.querySelector('.loop').addEventListener('click', () => {
         if (element.loop) {
-            mediamodule.querySelector('.loop').style.backgroundImage = 'url(./static/icons/loop-off.svg)'
+            mediamodule.querySelector('.loop').style.backgroundImage = 'url(static/icons/loop-off.svg)'
         } else {
-            mediamodule.querySelector('.loop').style.backgroundImage = 'url(./static/icons/loop-one.svg)'
+            mediamodule.querySelector('.loop').style.backgroundImage = 'url(static/icons/loop-one.svg)'
         }
         element.loop = !element.loop
     })
@@ -407,7 +407,7 @@ Wiklo.media = (element) => {
         if (location.pathname == '/edit') return
         if (!element.currentSrc.startsWith(location.origin)) location.href = element.currentSrc
         if (element.currentSrc.endsWith(Wiklo.PAGEUUID)) return
-        Wiklo.loadUUIDPage(decodeURIComponent(element.currentSrc.split('#')[0].slice(-32))).then(() => { window.history.pushState(null, null, './?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+        Wiklo.loadUUIDPage(decodeURIComponent(element.currentSrc.split('#')[0].slice(-32))).then(() => { window.history.pushState(null, null, '?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
     })
 }
 Wiklo.tryHead = (t) => {
@@ -801,7 +801,7 @@ Wiklo.linkToHTML = (v) => {
         if (category) categories.push(category)
     }
     const article = args[0].match(/^[0-9a-f]{32}$/) && entries.find(([k, v]) => (args[0] == k)) || entries.find(([k, v]) => (args[0] == v.name) && v.categories.some(t => categories.includes(t))) || entries.find(([k, v]) => args[0] == v.name && v.categories.includes(false)) || entries.find(([k, v]) => args[0] == v.name) || entries.find(([k, v]) => args[0].toLocaleLowerCase() == v.name.toLocaleLowerCase()) || null
-    return `<a href="./?${article ? article[0] : args[0]}${hash ? ('#' + hash) : ''}" title="${kwargs.title || args[0]}"${!article ? ' class="no-article"' : (Wiklo.PAGEUUID == article[0] && !hash ? ' class="self-link"' : '')} target="${kwargs.target || '_self'}">${args[1] || (hash ? (args[0] + ' &#xA7; ' + hash) : args[0])}</a><div class="linkhover">${article ? ('<h1>' + article[1].name.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;').replaceAll('"', '&#x22;') + '</h1>' + (article[1].description ? Wiklo.modulesHandler(article[1].description) : 'This page does not have a description.')) : ('<h1>' + args[0].replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;').replaceAll('"', '&#x22;') + '</h1>This page could not be found.')}</div>`
+    return `<a href="?${article ? article[0] : args[0]}${hash ? ('#' + hash) : ''}" title="${kwargs.title || args[0]}"${!article ? ' class="no-article"' : (Wiklo.PAGEUUID == article[0] && !hash ? ' class="self-link"' : '')} target="${kwargs.target || '_self'}">${args[1] || (hash ? (args[0] + ' &#xA7; ' + hash) : args[0])}</a><div class="linkhover">${article ? ('<h1>' + article[1].name.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;').replaceAll('"', '&#x22;') + '</h1>' + (article[1].description ? Wiklo.modulesHandler(article[1].description) : 'This page does not have a description.')) : ('<h1>' + args[0].replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;').replaceAll('"', '&#x22;') + '</h1>This page could not be found.')}</div>`
 }
 Wiklo.tableToHTML = (v) => {
     let caption, tableoptions
@@ -920,7 +920,7 @@ Wiklo.textToPageRaw = (text, pageinfo = null) => {
 Wiklo.loadUUIDData = async (uuid) => {
     const metadata = await Wiklo.getMetadata()
     if (!metadata.hasOwnProperty(uuid)) return null
-    return await fetch('./data/' + uuid)
+    return await fetch('data/' + uuid)
 }
 Wiklo.decryptAndDownload = async (uuid) => {
     const metadata = await Wiklo.getMetadata()
@@ -946,7 +946,7 @@ Wiklo.loadUUIDPage = async (uuid, hash = null, forceLatestVersion = false) => {
         const [nuid] = Object.entries(await Wiklo.getMetadata()).find(([k, v]) => !v.revised && v.revisions?.includes(uuid)) || [null, null]
         if (nuid) {
             Wiklo.loadUUIDPage(nuid, hash).then(() => {
-                window.history.replaceState(null, null, './?' + Wiklo.PAGEUUID + (hash || ''))
+                window.history.replaceState(null, null, '?' + Wiklo.PAGEUUID + (hash || ''))
                 document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title
                 Wiklo.alert(`Redirected to the latest revision. <a href="?${uuid}">Go back</a>`)
             })
@@ -973,12 +973,12 @@ Wiklo.loadUUIDPage = async (uuid, hash = null, forceLatestVersion = false) => {
             document.querySelector('section').append(Wiklo.textToPage('This page is encrypted. <a href="#" onclick="Wiklo.loadUUIDPage(Wiklo.PAGEUUID);return false;">Try again</a>', metadata[uuid]))
         } else if (data.startsWith('#redirect ') && hash != '#no-redirect-1') {
             if (data.slice(10).split('#')[0].match(/^[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(data.slice(10).split('#')[0], data.slice(10).split('#')[1] || hash).then(() => {
-                window.history.replaceState(null, null, './?' + Wiklo.PAGEUUID + (data.slice(10).split('#')[1] || hash || ''))
+                window.history.replaceState(null, null, '?' + Wiklo.PAGEUUID + (data.slice(10).split('#')[1] || hash || ''))
                 document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title
                 Wiklo.alert(`Redirected from <a href="?${uuid}#no-redirect-1">${safepagename}</a>.`)
             })
             else Wiklo.loadPageFromName(data.slice(10).split('#')[0], Wiklo.PAGEINFO?.categories || [], data.slice(10).split('#')[1] || hash).then(() => {
-                window.history.replaceState(null, null, './?' + Wiklo.PAGEUUID + (data.slice(10).split('#')[1] || hash || ''))
+                window.history.replaceState(null, null, '?' + Wiklo.PAGEUUID + (data.slice(10).split('#')[1] || hash || ''))
                 document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title
                 Wiklo.alert(`Redirected from <a href="?${uuid}#no-redirect-1">${safepagename}</a>.`)
             })
@@ -986,26 +986,26 @@ Wiklo.loadUUIDPage = async (uuid, hash = null, forceLatestVersion = false) => {
             document.querySelector('section').append(Wiklo.textToPage(data, metadata[uuid]))
         }
     } else if (metadata[uuid].MIMEType.startsWith('image')) {
-        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('image') : ('{{nestimage|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an image file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('image') : ('{{nestimage|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an image file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('audio')) {
-        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('audio') : ('{{nestaudio|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an audio file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('audio') : ('{{nestaudio|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an audio file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('video')) {
-        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('video') : ('{{nestvideo|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a video file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('video') : ('{{nestvideo|' + uuid + '}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a video file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (Wiklo._supportedObjectTypes.includes(metadata[uuid].MIMEType)) {
-        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('object') : ('{{nestobject|' + uuid + '|type=' + metadata[uuid].MIMEType + '|width=100%|height=400}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an object file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage(metadata[uuid].encrypted ? encryptedNotice('object') : ('{{nestobject|' + uuid + '|type=' + metadata[uuid].MIMEType + '|width=100%|height=400}}<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an object file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>'), metadata[uuid]))
     } else if (metadata[uuid].encrypted) {
         document.querySelector('section').append(Wiklo.textToPage(encryptedNotice('file'), metadata[uuid]))
     } else if (Wiklo._supportedCustomTypes.hasOwnProperty(metadata[uuid].MIMEType)) {
         const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
-        document.querySelector('section').append(Wiklo.textToPageRaw(Wiklo._supportedCustomTypes[metadata[uuid].MIMEType](data) + '<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a> <a href="./data/' + uuid + '">Raw</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPageRaw(Wiklo._supportedCustomTypes[metadata[uuid].MIMEType](data) + '<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a> <a href="data/' + uuid + '">Raw</a>', metadata[uuid]))
     } else if (Wiklo._supportedCodeTypes.includes(metadata[uuid].MIMEType)) {
         const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
-        document.querySelector('section').append(Wiklo.textToPageRaw('<code>' + data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '</code><hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPageRaw('<code>' + data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '</code><hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
     } else if (metadata[uuid].MIMEType.startsWith('text')) {
         const data = await (await Wiklo.loadUUIDData(uuid)).text() || ''
-        document.querySelector('section').append(Wiklo.textToPageRaw(data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPageRaw(data.replaceAll('<', '&#x3C;').replaceAll('>', '&#x3E;') + '<hr>' + (metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is a text file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
     } else {
-        document.querySelector('section').append(Wiklo.textToPage((metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an unknown file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="./data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
+        document.querySelector('section').append(Wiklo.textToPage((metadata[uuid]?.description ? (metadata[uuid]?.description + '<hr>') : '') + 'This is an unknown file uploaded to this website. (' + metadata[uuid].MIMEType + ') <a href="data/' + uuid + '" download="' + safepagename + '">Download</a>', metadata[uuid]))
     }
     if (metadata[uuid].revised) Wiklo.alert('You are looking at a displaced revision.')
     Wiklo.afterPageLoad()
@@ -1205,7 +1205,7 @@ Wiklo.loadFromSearch = (forceLatestVersion = false) => {
         return
     }
     if (location.search && location.search.match(/^\?[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(location.search.slice(1), location.hash, forceLatestVersion).then(() => { document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
-    else if (location.search) Wiklo.loadPageFromName(decodeURIComponent(location.search.slice(1)), [], location.hash).then(() => { window.history.replaceState(null, null, './?' + Wiklo.PAGEUUID + location.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+    else if (location.search) Wiklo.loadPageFromName(decodeURIComponent(location.search.slice(1)), [], location.hash).then(() => { window.history.replaceState(null, null, '?' + Wiklo.PAGEUUID + location.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
     else Wiklo.loadHome()
 }
 Wiklo.popup = (v) => {
@@ -1237,11 +1237,11 @@ Wiklo.popupVersionHistory = async (uuid = Wiklo.PAGEUUID) => {
     const ca = document.createElement('a')
     ca.textContent = new Date(info.lastModification).toLocaleString(undefined, Wiklo.timeFormat) + (' | ' + info.name) + (info.author ? (' | ' + info.author) : '')
     if (info.revisions?.includes(Wiklo.PAGEUUID)) {
-        ca.href = './?' + uuid
+        ca.href = '?' + uuid
         ca.addEventListener('click', (e) => {
             e.preventDefault()
             if (location.pathname == '/edit') return
-            Wiklo.loadUUIDPage(uuid).then(() => { window.history.pushState(null, null, './?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+            Wiklo.loadUUIDPage(uuid).then(() => { window.history.pushState(null, null, '?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
             document.querySelectorAll('.wiklo-popup-layer').forEach(v => { v.remove() })
         })
     } else crev.classList.add('current')
@@ -1253,11 +1253,11 @@ Wiklo.popupVersionHistory = async (uuid = Wiklo.PAGEUUID) => {
         const a = document.createElement('a')
         a.textContent = new Date(uinfo.lastModification).toLocaleString(undefined, Wiklo.timeFormat) + (' | ' + uinfo.name) + (uinfo.author ? (' | ' + uinfo.author) : '')
         if (Wiklo.PAGEUUID != uid) {
-            a.href = './?' + uid
+            a.href = '?' + uid
             a.addEventListener('click', (e) => {
                 e.preventDefault()
                 if (location.pathname == '/edit') return
-                Wiklo.loadUUIDPage(uid).then(() => { window.history.pushState(null, null, './?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+                Wiklo.loadUUIDPage(uid).then(() => { window.history.pushState(null, null, '?' + Wiklo.PAGEUUID); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
                 document.querySelectorAll('.wiklo-popup-layer').forEach(v => { v.remove() })
             })
         } else rev.classList.add('current')
@@ -1314,7 +1314,7 @@ const updateButtons = (r = Wiklo.editable) => {
 }
 document.addEventListener('DOMContentLoaded', () => {
     Wiklo.getMetadata()
-    fetch('./editable', { method: 'HEAD' }).then(({ status }) => { updateButtons(status == 202) })
+    fetch('editable', { method: 'HEAD' }).then(({ status }) => { updateButtons(status == 202) })
     document.querySelector('section').addEventListener('click', (e) => {
         if (e.target.nodeName == 'A' && location.pathname == '/edit') {
             e.preventDefault()
@@ -1324,12 +1324,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target.classList.contains('self-link')) return
             if (e.target.search == location.search) {
                 document.getElementById(decodeURIComponent(e.target.hash.slice(1)))?.scrollIntoView()
-                window.history.replaceState(null, null, './?' + Wiklo.PAGEUUID + e.target.hash)
+                window.history.replaceState(null, null, '?' + Wiklo.PAGEUUID + e.target.hash)
                 return
             }
             if (e.target.classList.contains('no-article')) return Wiklo.alert(`Page '${decodeURIComponent(e.target.search.slice(1))}' does not exist.`, 'WARN')
-            if (e.target.search.match(/^\?[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(decodeURIComponent(e.target.search.slice(1)), e.target.hash).then(() => { window.history.pushState(null, null, './?' + Wiklo.PAGEUUID + e.target.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
-            else Wiklo.loadPageFromName(decodeURIComponent(e.target.search.slice(1)), Wiklo.PAGEINFO?.categories || [], e.target.hash).then(() => { window.history.pushState(null, null, './?' + Wiklo.PAGEUUID + e.target.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+            if (e.target.search.match(/^\?[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(decodeURIComponent(e.target.search.slice(1)), e.target.hash).then(() => { window.history.pushState(null, null, '?' + Wiklo.PAGEUUID + e.target.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+            else Wiklo.loadPageFromName(decodeURIComponent(e.target.search.slice(1)), Wiklo.PAGEINFO?.categories || [], e.target.hash).then(() => { window.history.pushState(null, null, '?' + Wiklo.PAGEUUID + e.target.hash); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
         }
     })
     document.querySelector('section').addEventListener('mousemove', (e) => {
@@ -1343,13 +1343,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('#article_search').addEventListener('keydown', (e) => {
         if (e.key == 'Enter') {
             if (e.target.value.match(/^[0-9a-f]{32}$/)) Wiklo.loadUUIDPage(e.target.value).then(() => {
-                window.history.pushState(null, null, './?' + Wiklo.PAGEUUID)
+                window.history.pushState(null, null, '?' + Wiklo.PAGEUUID)
                 document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title
                 updateButtons()
             })
             else Wiklo.loadPageFromName(decodeURIComponent(e.target.value), Wiklo.PAGEINFO?.categories || []).then((k) => {
                 if (!k) return
-                window.history.pushState(null, null, './?' + Wiklo.PAGEUUID)
+                window.history.pushState(null, null, '?' + Wiklo.PAGEUUID)
                 document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title
                 updateButtons()
             })
@@ -1363,7 +1363,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const li = document.createElement('li')
             li.textContent = v.name
             li.addEventListener('click', () => {
-                Wiklo.loadUUIDPage(k).then(() => { window.history.pushState(null, null, './?' + k); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
+                Wiklo.loadUUIDPage(k).then(() => { window.history.pushState(null, null, '?' + k); updateButtons(); document.title = Wiklo.PAGENAME + ' - ' + Wiklo.title })
             })
             document.getElementById('article_search_list').appendChild(li)
         })

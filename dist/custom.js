@@ -25,12 +25,12 @@ window.addEventListener('load', ()=>{
 })
 
 // const scriptTag = window.document.createElement('script')
-// scriptTag.src = './static/video.js'
+// scriptTag.src = 'static/video.js'
 // window.document.head.appendChild(scriptTag)
 
 // const styleTag = window.document.createElement('link')
 // styleTag.rel = 'stylesheet'
-// styleTag.href = './static/video.css'
+// styleTag.href = 'static/video.css'
 // window.document.head.appendChild(styleTag)
 
 })()
